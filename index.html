@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Field exam</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Serif:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'IBM Plex Serif', serif;
+  color: #232420;
+  background: #FAF6EC;
+}
+#app {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px 28px 60px;
+  background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 34px, #E4DAC0 35px);
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+* { box-sizing: border-box; }
+.ea-eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #8A6F1F; margin: 0 0 6px; }
+.ea-title { font-family: 'Special Elite', 'IBM Plex Mono', monospace; font-size: 28px; margin: 0 0 4px; }
+.ea-subtitle { font-size: 14px; color: #5B5A52; margin: 0 0 24px; max-width: 50ch; }
+.ea-card { background: #FFFDF6; border: 1px solid #D8CBA3; border-radius: 3px; padding: 20px 22px; margin-bottom: 18px; position: relative; }
+.ea-card::before { content: ""; position: absolute; left: 14px; top: 0; bottom: 0; width: 1px; background: #E7A9A1; opacity: 0.5; }
+.ea-btn { font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 500; padding: 10px 18px; border-radius: 3px; border: 1.5px solid #232420; background: transparent; color: #232420; cursor: pointer; }
+.ea-btn:hover { background: #232420; color: #FAF6EC; }
+.ea-btn:active { transform: scale(0.97); }
+.ea-btn--primary { background: #3F6B4A; border-color: #3F6B4A; color: #FAF6EC; }
+.ea-btn--primary:hover { background: #2F5238; border-color: #2F5238; }
+.ea-btn--danger { border-color: #B23A2E; color: #B23A2E; }
+.ea-btn--danger:hover { background: #B23A2E; color: #FFF8F0; }
+.ea-btn--ghost { border-color: #C9BFA0; color: #5B5A52; }
+.ea-btn--ghost:hover { background: #E4DAC0; color: #232420; }
+.ea-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.ea-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+.ea-label { font-family: 'IBM Plex Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #8A6F1F; display: block; margin-bottom: 6px; }
+.ea-input, .ea-textarea { width: 100%; font-family: 'IBM Plex Serif', serif; font-size: 15px; padding: 9px 11px; border: 1px solid #C9BFA0; border-radius: 3px; background: #FFFDF6; color: #232420; }
+.ea-input:focus, .ea-textarea:focus { outline: none; border-color: #8A6F1F; box-shadow: 0 0 0 3px rgba(232,185,35,0.25); }
+.ea-textarea { resize: vertical; min-height: 60px; }
+.ea-segment { display: flex; gap: 8px; margin-bottom: 16px; }
+.ea-segment button { font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 8px 14px; border-radius: 3px; border: 1px solid #C9BFA0; background: transparent; color: #5B5A52; cursor: pointer; }
+.ea-segment button.active { background: #232420; border-color: #232420; color: #FAF6EC; }
+.ea-qlist-item { display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; border-bottom: 1px solid #E4DAC0; }
+.ea-qlist-item:last-child { border-bottom: none; }
+.ea-badge { font-family: 'IBM Plex Mono', monospace; font-size: 10px; text-transform: uppercase; padding: 3px 8px; border-radius: 20px; background: #E4DAC0; color: #6B5A2A; white-space: nowrap; }
+.ea-empty { text-align: center; padding: 40px 20px; color: #8A867A; font-size: 14px; }
+.ea-bubble-row { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+.ea-bubble-option { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border: 1px solid #D8CBA3; border-radius: 3px; cursor: pointer; background: #FFFDF6; }
+.ea-bubble-option:hover { border-color: #8A6F1F; }
+.ea-bubble { width: 30px; height: 30px; min-width: 30px; border-radius: 50%; border: 2px solid #232420; display: flex; align-items: center; justify-content: center; font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 600; }
+.ea-bubble--filled { background: #E8B923; border-radius: 46% 54% 51% 49% / 51% 47% 53% 49%; transform: rotate(-3deg) scale(1.04); }
+.ea-bubble-option--selected { border-color: #232420; background: #FBF4DD; }
+.ea-progress-track { height: 5px; background: #E4DAC0; border-radius: 4px; overflow: hidden; margin-bottom: 22px; }
+.ea-progress-fill { height: 100%; background: #3F6B4A; }
+.ea-score-circle { width: 128px; height: 128px; border-radius: 50%; border: 4px solid #B23A2E; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 8px auto 20px; transform: rotate(-4deg); font-family: 'IBM Plex Mono', monospace; }
+.ea-score-circle span:first-child { font-size: 30px; font-weight: 600; color: #B23A2E; }
+.ea-score-circle span:last-child { font-size: 10px; color: #B23A2E; letter-spacing: 0.08em; }
+.ea-review-item { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid #E4DAC0; }
+.ea-review-item:last-child { border-bottom: none; }
+.ea-mark { font-size: 18px; font-weight: 700; min-width: 20px; }
+.ea-mark--correct { color: #3F6B4A; }
+.ea-mark--wrong { color: #B23A2E; }
+.ea-history-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #E4DAC0; font-size: 13px; }
+.ea-history-row:last-child { border-bottom: none; }
+.ea-loading { text-align: center; padding: 60px 20px; color: #8A867A; font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+.ea-error { font-size: 12px; color: #B23A2E; margin-bottom: 12px; font-family: 'IBM Plex Mono', monospace; }
+</style>
+</head>
+<body>
+<div id="app"><div class="ea-loading">Loading answer sheet…</div></div>
+
+<script>
+/*
+  ===== SETUP =====
+  1. Create a free project at https://supabase.com
+  2. In the SQL editor, run the contents of schema.sql (included alongside this file)
+  3. In Authentication -> Providers, enable "Anonymous sign-ins"
+  4. In Authentication -> Users, add one user for yourself (the admin) with an email + password
+  5. In Project settings -> API, copy your Project URL and anon public key into the two lines below
+*/
+const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+function downloadExcelTemplate() {
+  const data = [
+    ["Type", "Question", "OptionA", "OptionB", "OptionC", "OptionD", "Answer"],
+    ["mcq", "What is the capital of France?", "London", "Paris", "Berlin", "Madrid", "B"],
+    ["truefalse", "The sun rises in the east.", "", "", "", "", "True"],
+    ["text", "Name the largest planet in the solar system.", "", "", "", "", "Jupiter; Jupiter Planet"]
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Questions");
+  XLSX.writeFile(wb, "questions_template.xlsx");
+}
+
+function rowToQuestion(row) {
+  const get = (keys) => {
+    for (const k of Object.keys(row)) {
+      if (keys.includes(k.trim().toLowerCase())) return String(row[k]).trim();
+    }
+    return "";
+  };
+  const type = (get(["type"]) || "mcq").toLowerCase();
+  const question = get(["question"]);
+  if (!question) return { error: "Missing question text", raw: row };
+
+  if (type.startsWith("true") || type === "tf") {
+    const ans = get(["answer"]).toLowerCase();
+    return { question: { type: "truefalse", question, correct_bool: ans === "true" } };
+  }
+  if (type.startsWith("text") || type.startsWith("short")) {
+    const ansRaw = get(["answer"]);
+    const accepted = ansRaw.split(/;|\|/).map((s) => s.trim()).filter(Boolean);
+    if (accepted.length === 0) return { error: "Missing answer for text question", raw: row };
+    return { question: { type: "text", question, accepted_answers: accepted } };
+  }
+  const optionKeys = ["optiona", "optionb", "optionc", "optiond", "optione", "optionf"];
+  const options = optionKeys.map((k) => get([k])).filter((v) => v);
+  if (options.length < 2) return { error: "Needs at least 2 options for a multiple choice question", raw: row };
+  const ansRaw = get(["answer"]);
+  let correct_index = "ABCDEF".indexOf(ansRaw.toUpperCase());
+  if (correct_index === -1 || correct_index >= options.length) {
+    correct_index = options.findIndex((o) => normalize(o) === normalize(ansRaw));
+  }
+  if (correct_index === -1) return { error: "Could not match the Answer to an option or a letter (A-F)", raw: row };
+  return { question: { type: "mcq", question, options, correct_index } };
+}
+
+async function parseExcelFile(file) {
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, { type: "array" });
+  const sheet = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+  const results = rows.map(rowToQuestion);
+  return {
+    parsed: results.filter((r) => r.question).map((r) => r.question),
+    errors: results.filter((r) => r.error).map((r) => r.error)
+  };
+}
+
+async function extractPdfText(arrayBuffer) {
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  let fullText = "";
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    const lines = {};
+    content.items.forEach((item) => {
+      const y = Math.round(item.transform[5]);
+      if (!lines[y]) lines[y] = [];
+      lines[y].push(item);
+    });
+    const ys = Object.keys(lines).map(Number).sort((a, b) => b - a);
+    ys.forEach((y) => {
+      const lineItems = lines[y].sort((a, b) => a.transform[4] - b.transform[4]);
+      fullText += lineItems.map((it) => it.str).join(" ") + "\n";
+    });
+    fullText += "\n";
+  }
+  return fullText;
+}
+
+function parseQuestionBlocks(text) {
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length);
+  const blocks = [];
+  let current = null;
+  for (const line of lines) {
+    const startMatch = line.match(/^(?:q\s*)?\d+[\.\):]\s*(.*)$/i);
+    const ansMatch = line.match(/^answer\s*[:\-]\s*(.+)$/i);
+    const optMatch = line.match(/^([A-F])[\.\)]\s*(.+)$/i);
+    if (startMatch) {
+      if (current) blocks.push(current);
+      current = { questionLine: startMatch[1] || "", optionLines: [], answerLine: "" };
+    } else if (current && ansMatch) {
+      current.answerLine = ansMatch[1];
+    } else if (current && optMatch) {
+      current.optionLines.push({ letter: optMatch[1].toUpperCase(), text: optMatch[2] });
+    } else if (current) {
+      current.questionLine += (current.questionLine ? " " : "") + line;
+    }
+  }
+  if (current) blocks.push(current);
+  return blocks;
+}
+
+function blockToQuestion(b) {
+  const question = (b.questionLine || "").trim();
+  if (!question) return { error: "Found an answer/options block with no question text" };
+  const ans = (b.answerLine || "").trim();
+  if (b.optionLines.length >= 2) {
+    const options = b.optionLines.map((o) => o.text.trim());
+    let correct_index = b.optionLines.findIndex((o) => o.letter.toLowerCase() === ans.toLowerCase().charAt(0));
+    if (correct_index === -1) correct_index = options.findIndex((o) => normalize(o) === normalize(ans));
+    if (correct_index === -1) return { error: `Could not match answer "${ans}" to an option for: "${question}"` };
+    return { question: { type: "mcq", question, options, correct_index } };
+  }
+  if (/^true$/i.test(ans) || /^false$/i.test(ans)) {
+    return { question: { type: "truefalse", question, correct_bool: /^true$/i.test(ans) } };
+  }
+  if (!ans) return { error: `No "Answer:" line found for: "${question}"` };
+  const accepted = ans.split(/;|\|/).map((s) => s.trim()).filter(Boolean);
+  return { question: { type: "text", question, accepted_answers: accepted } };
+}
+
+async function parsePdfFile(file) {
+  const buf = await file.arrayBuffer();
+  const text = await extractPdfText(buf);
+  const blocks = parseQuestionBlocks(text);
+  const results = blocks.map(blockToQuestion);
+  return {
+    parsed: results.filter((r) => r.question).map((r) => r.question),
+    errors: results.filter((r) => r.error).map((r) => r.error)
+  };
+}
+
+function uid() { return Math.random().toString(36).slice(2, 10); }
+function blankMcq() { return { type: "mcq", question: "", options: ["", "", "", ""], correct_index: 0 }; }
+function blankTf() { return { type: "truefalse", question: "", correct_bool: true }; }
+function blankText() { return { type: "text", question: "", accepted_answers: [""] }; }
+function normalize(s) { return (s || "").trim().toLowerCase(); }
+
+function gradeQuestion(q, userAnswer) {
+  if (q.type === "mcq") return userAnswer === q.correct_index;
+  if (q.type === "truefalse") return userAnswer === q.correct_bool;
+  if (q.type === "text") {
+    const accepted = (q.accepted_answers || []).map(normalize).filter(Boolean);
+    return accepted.includes(normalize(userAnswer));
+  }
+  return false;
+}
+function correctAnswerDisplay(q) {
+  if (q.type === "mcq") return (q.options || [])[q.correct_index] || "(no option set)";
+  if (q.type === "truefalse") return q.correct_bool ? "True" : "False";
+  if (q.type === "text") return (q.accepted_answers || []).filter(Boolean).join(" / ") || "(none set)";
+  return "";
+}
+function typeLabel(t) {
+  if (t === "mcq") return "Multiple choice";
+  if (t === "truefalse") return "True / false";
+  return "Short text";
+}
+function escapeHtml(s) {
+  return (s || "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+const App = {
+  state: {
+    screen: "home",
+    questions: [],
+    history: [],
+    activeResult: null,
+    session: null,
+    isAdmin: false,
+    loading: true,
+    error: "",
+    draft: null,
+    editingId: null,
+    testIndex: 0,
+    testAnswers: {},
+    uploadParsed: [],
+    uploadErrors: [],
+    uploadFileName: "",
+    uploadBusy: false
+  },
+
+  async init() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) {
+      const { data, error } = await sb.auth.signInAnonymously();
+      if (error) { this.state.error = "Could not start a session: " + error.message; }
+      this.state.session = data ? data.session : null;
+    } else {
+      this.state.session = session;
+    }
+    this.state.isAdmin = !!(this.state.session && this.state.session.user && this.state.session.user.is_anonymous === false);
+    await this.loadQuestions();
+    await this.loadHistory();
+    this.state.loading = false;
+    this.render();
+  },
+
+  async loadQuestions() {
+    const { data, error } = await sb.from("questions").select("*").order("created_at", { ascending: true });
+    if (error) { this.state.error = "Could not load questions: " + error.message; this.state.questions = []; return; }
+    this.state.questions = data || [];
+  },
+
+  async loadHistory() {
+    const { data, error } = await sb.from("results").select("*").order("created_at", { ascending: false });
+    if (error) { this.state.history = []; return; }
+    this.state.history = data || [];
+  },
+
+  setScreen(s) { this.state.screen = s; this.render(); },
+
+  async signInAdmin(email, password) {
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) { this.state.error = "Sign-in failed: " + error.message; this.render(); return; }
+    this.state.session = data.session;
+    this.state.isAdmin = true;
+    this.state.error = "";
+    await this.loadQuestions();
+    this.setScreen("admin");
+  },
+
+  async signOutAdmin() {
+    await sb.auth.signOut();
+    this.state.isAdmin = false;
+    await this.init();
+  },
+
+  startNewQuestion(type) {
+    this.state.draft = type === "mcq" ? blankMcq() : type === "truefalse" ? blankTf() : blankText();
+    this.state.editingId = null;
+    this.render();
+  },
+  startEditQuestion(q) {
+    this.state.draft = JSON.parse(JSON.stringify(q));
+    this.state.editingId = q.id;
+    this.render();
+  },
+  cancelDraft() { this.state.draft = null; this.state.editingId = null; this.render(); },
+
+  addOption() { if (this.state.draft.options.length < 6) { this.state.draft.options.push(""); this.render(); } },
+  removeOption(i) {
+    const d = this.state.draft;
+    if (d.options.length <= 2) return;
+    d.options.splice(i, 1);
+    if (d.correct_index >= d.options.length) d.correct_index = d.options.length - 1;
+    this.render();
+  },
+  addAccepted() { this.state.draft.accepted_answers.push(""); this.render(); },
+  removeAccepted(i) {
+    const d = this.state.draft;
+    if (d.accepted_answers.length <= 1) return;
+    d.accepted_answers.splice(i, 1);
+    this.render();
+  },
+
+  async saveDraft() {
+    const d = this.state.draft;
+    if (!d.question || !d.question.trim()) return;
+    let error;
+    if (this.state.editingId) {
+      ({ error } = await sb.from("questions").update(d).eq("id", this.state.editingId));
+    } else {
+      ({ error } = await sb.from("questions").insert(d));
+    }
+    if (error) { this.state.error = "Could not save question: " + error.message; this.render(); return; }
+    this.state.draft = null;
+    this.state.editingId = null;
+    this.state.error = "";
+    await this.loadQuestions();
+    this.render();
+  },
+
+  async deleteQuestion(id) {
+    const { error } = await sb.from("questions").delete().eq("id", id);
+    if (error) { this.state.error = "Could not delete question: " + error.message; }
+    await this.loadQuestions();
+    this.render();
+  },
+
+  startTest() { this.state.testIndex = 0; this.state.testAnswers = {}; this.setScreen("test"); },
+  setAnswer(qid, val) { this.state.testAnswers[qid] = val; this.render(); },
+  goToQuestion(i) { this.state.testIndex = i; this.render(); },
+
+  async submitTest() {
+    const questions = this.state.questions;
+    const answers = this.state.testAnswers;
+    const detail = questions.map((q) => {
+      const userAnswer = answers[q.id];
+      const correct = userAnswer !== undefined ? gradeQuestion(q, userAnswer) : false;
+      let userAnswerDisplay = "(no answer)";
+      if (userAnswer !== undefined && userAnswer !== "") {
+        if (q.type === "mcq") userAnswerDisplay = q.options[userAnswer];
+        else if (q.type === "truefalse") userAnswerDisplay = userAnswer ? "True" : "False";
+        else userAnswerDisplay = userAnswer;
+      }
+      return { question_id: q.id, question_text: q.question, type: q.type, user_answer_display: userAnswerDisplay, correct, correct_answer_display: correctAnswerDisplay(q) };
+    });
+    const score = detail.filter((d) => d.correct).length;
+    const result = { score, max_score: questions.length, detail };
+    const { data, error } = await sb.from("results").insert(result).select().single();
+    if (error) { this.state.error = "Could not save your result: " + error.message; }
+    this.state.activeResult = data || { ...result, id: uid(), created_at: new Date().toISOString() };
+    await this.loadHistory();
+    this.setScreen("results");
+  },
+
+  viewResult(r) { this.state.activeResult = r; this.setScreen("results"); },
+
+  async handleFileSelected(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const s = this.state;
+    s.uploadFileName = file.name;
+    s.uploadBusy = true;
+    s.uploadParsed = [];
+    s.uploadErrors = [];
+    s.error = "";
+    this.render();
+    try {
+      const ext = file.name.split(".").pop().toLowerCase();
+      let result;
+      if (ext === "xlsx" || ext === "xls") result = await parseExcelFile(file);
+      else if (ext === "pdf") result = await parsePdfFile(file);
+      else { s.uploadErrors = ["Unsupported file type. Please upload a .xlsx, .xls, or .pdf file."]; s.uploadBusy = false; this.render(); return; }
+      s.uploadParsed = result.parsed;
+      s.uploadErrors = result.errors;
+    } catch (e) {
+      s.uploadErrors = ["Could not read this file: " + e.message];
+    }
+    s.uploadBusy = false;
+    this.render();
+  },
+
+  async importParsedQuestions() {
+    const s = this.state;
+    if (s.uploadParsed.length === 0) return;
+    s.uploadBusy = true;
+    this.render();
+    const { error } = await sb.from("questions").insert(s.uploadParsed);
+    if (error) {
+      s.error = "Could not import questions: " + error.message;
+    } else {
+      s.error = "";
+    }
+    s.uploadParsed = [];
+    s.uploadErrors = [];
+    s.uploadFileName = "";
+    s.uploadBusy = false;
+    await this.loadQuestions();
+    this.setScreen("admin");
+  },
+
+  render() {
+    const s = this.state;
+    const app = document.getElementById("app");
+    if (s.loading) { app.innerHTML = '<div class="ea-loading">Loading answer sheet…</div>'; return; }
+
+    let html = "";
+    if (s.error) html += `<p class="ea-error">${escapeHtml(s.error)}</p>`;
+
+    if (s.screen === "home") html += this.renderHome();
+    else if (s.screen === "admin") html += this.renderAdmin();
+    else if (s.screen === "upload") html += this.renderUpload();
+    else if (s.screen === "test") html += this.renderTest();
+    else if (s.screen === "results") html += this.renderResults();
+
+    app.innerHTML = html;
+  },
+
+  renderHome() {
+    const s = this.state;
+    const count = s.questions.length;
+    let historyHtml = "";
+    if (s.history.length === 0) {
+      historyHtml = '<div class="ea-empty">No attempts yet. Take the test to see your results here.</div>';
+    } else {
+      historyHtml = s.history.map((r) => `
+        <div class="ea-history-row">
+          <span>${new Date(r.created_at).toLocaleString()}</span>
+          <span class="ea-row" style="gap:12px; margin:0;">
+            <strong>${r.score}/${r.max_score}</strong>
+            <button class="ea-btn ea-btn--ghost" style="padding:4px 10px" onclick='App.viewResult(${escapeHtml(JSON.stringify(r)).replace(/'/g, "&#39;")})'>View</button>
+          </span>
+        </div>`).join("");
+    }
+    return `
+      <p class="ea-eyebrow">Form 7-B &middot; Answer sheet</p>
+      <h1 class="ea-title">Field exam</h1>
+      <p class="ea-subtitle">${count > 0 ? `${count} question${count === 1 ? "" : "s"} loaded and ready.` : "No questions loaded yet. Add some from the answer key editor first."}</p>
+      <div class="ea-row" style="margin-bottom:28px;">
+        <button class="ea-btn ea-btn--primary" ${count === 0 ? "disabled" : ""} onclick="App.startTest()">Begin test</button>
+        <button class="ea-btn ea-btn--ghost" onclick="App.setScreen('admin')">Manage questions</button>
+      </div>
+      <div class="ea-card">
+        <p class="ea-label">Your past attempts</p>
+        ${historyHtml}
+      </div>`;
+  },
+
+  renderAdmin() {
+    const s = this.state;
+    if (!s.isAdmin) {
+      return `
+        <p class="ea-eyebrow">Answer key &middot; Sign in required</p>
+        <h1 class="ea-title">Admin sign-in</h1>
+        <p class="ea-subtitle">Editing the question bank requires the admin account you created in Supabase.</p>
+        <div class="ea-card">
+          <p class="ea-label">Email</p>
+          <input class="ea-input" id="admin-email" style="margin-bottom:12px;" placeholder="you@example.com" />
+          <p class="ea-label">Password</p>
+          <input class="ea-input" id="admin-password" type="password" style="margin-bottom:16px;" placeholder="••••••••" />
+          <div class="ea-row">
+            <button class="ea-btn ea-btn--primary" onclick="App.signInAdmin(document.getElementById('admin-email').value, document.getElementById('admin-password').value)">Sign in</button>
+            <button class="ea-btn ea-btn--ghost" onclick="App.setScreen('home')">Back home</button>
+          </div>
+        </div>`;
+    }
+
+    let formHtml = "";
+    if (s.draft) formHtml = this.renderQuestionForm();
+
+    let listHtml = "";
+    if (s.questions.length === 0) {
+      listHtml = '<div class="ea-empty">No questions yet. Add your first one above.</div>';
+    } else {
+      listHtml = s.questions.map((q, i) => `
+        <div class="ea-qlist-item">
+          <span class="ea-badge">${typeLabel(q.type)}</span>
+          <div style="flex:1;">
+            <p style="margin:0 0 4px; font-size:14px;">${i + 1}. ${escapeHtml(q.question)}</p>
+            <p style="margin:0; font-size:12px; color:#8A867A;">Answer: ${escapeHtml(correctAnswerDisplay(q))}</p>
+          </div>
+          <div class="ea-row" style="margin:0;">
+            <button class="ea-btn ea-btn--ghost" style="padding:6px 10px" onclick='App.startEditQuestion(${escapeHtml(JSON.stringify(q)).replace(/'/g, "&#39;")})'>Edit</button>
+            <button class="ea-btn ea-btn--danger" style="padding:6px 10px" onclick="App.deleteQuestion('${q.id}')">Delete</button>
+          </div>
+        </div>`).join("");
+    }
+
+    return `
+      <p class="ea-eyebrow">Answer key &middot; Edit mode</p>
+      <h1 class="ea-title">Manage questions</h1>
+      <p class="ea-subtitle">Questions saved here are shared with anyone using this test &mdash; they form the live question bank.</p>
+      ${formHtml}
+      ${!s.draft ? `
+        <div class="ea-row" style="margin-bottom:20px;">
+          <button class="ea-btn ea-btn--primary" onclick="App.startNewQuestion('mcq')">Add question</button>
+          <button class="ea-btn ea-btn--ghost" onclick="App.setScreen('upload')">Upload from file</button>
+          <button class="ea-btn ea-btn--ghost" onclick="App.signOutAdmin()">Sign out</button>
+          <button class="ea-btn ea-btn--ghost" onclick="App.setScreen('home')">Back home</button>
+        </div>` : ""}
+      <div class="ea-card">
+        <p class="ea-label">Question bank (${s.questions.length})</p>
+        ${listHtml}
+      </div>`;
+  },
+
+  renderQuestionForm() {
+    const d = this.state.draft;
+    let typeFields = "";
+    if (d.type === "mcq") {
+      typeFields = `
+        <p class="ea-label">Options (mark the correct one)</p>
+        ${d.options.map((opt, i) => `
+          <div class="ea-row">
+            <input type="radio" name="correct-option" ${d.correct_index === i ? "checked" : ""} onchange="App.state.draft.correct_index=${i}" style="width:18px;height:18px;" />
+            <input class="ea-input" style="flex:1;" value="${escapeHtml(opt)}" oninput="App.state.draft.options[${i}]=this.value" placeholder="Option ${String.fromCharCode(65 + i)}" />
+            <button class="ea-btn ea-btn--ghost" style="padding:6px 10px" onclick="App.removeOption(${i})">Remove</button>
+          </div>`).join("")}
+        <button class="ea-btn ea-btn--ghost" onclick="App.addOption()" ${d.options.length >= 6 ? "disabled" : ""}>Add option</button>`;
+    } else if (d.type === "truefalse") {
+      typeFields = `
+        <p class="ea-label">Correct answer</p>
+        <div class="ea-segment">
+          <button class="${d.correct_bool === true ? "active" : ""}" onclick="App.state.draft.correct_bool=true; App.render()">True</button>
+          <button class="${d.correct_bool === false ? "active" : ""}" onclick="App.state.draft.correct_bool=false; App.render()">False</button>
+        </div>`;
+    } else {
+      typeFields = `
+        <p class="ea-label">Accepted answers (any of these count as correct)</p>
+        ${d.accepted_answers.map((a, i) => `
+          <div class="ea-row">
+            <input class="ea-input" style="flex:1;" value="${escapeHtml(a)}" oninput="App.state.draft.accepted_answers[${i}]=this.value" placeholder="e.g. Paris" />
+            <button class="ea-btn ea-btn--ghost" style="padding:6px 10px" onclick="App.removeAccepted(${i})">Remove</button>
+          </div>`).join("")}
+        <button class="ea-btn ea-btn--ghost" onclick="App.addAccepted()">Add alternate answer</button>`;
+    }
+
+    return `
+      <div class="ea-card">
+        <p class="ea-label">Question type</p>
+        <div class="ea-segment">
+          <button class="${d.type === "mcq" ? "active" : ""}" onclick="App.startNewQuestion('mcq')">Multiple choice</button>
+          <button class="${d.type === "truefalse" ? "active" : ""}" onclick="App.startNewQuestion('truefalse')">True / false</button>
+          <button class="${d.type === "text" ? "active" : ""}" onclick="App.startNewQuestion('text')">Short text</button>
+        </div>
+        <p class="ea-label">Question text</p>
+        <textarea class="ea-textarea" style="margin-bottom:16px;" oninput="App.state.draft.question=this.value" placeholder="Type the question here">${escapeHtml(d.question)}</textarea>
+        <div style="margin-bottom:16px;">${typeFields}</div>
+        <div class="ea-row">
+          <button class="ea-btn ea-btn--primary" onclick="App.saveDraft()">Save question</button>
+          <button class="ea-btn ea-btn--ghost" onclick="App.cancelDraft()">Cancel</button>
+        </div>
+      </div>`;
+  },
+
+  renderUpload() {
+    const s = this.state;
+    if (!s.isAdmin) { this.setScreen("admin"); return ""; }
+
+    let previewHtml = "";
+    if (s.uploadBusy) {
+      previewHtml = '<div class="ea-empty">Reading file&hellip;</div>';
+    } else if (s.uploadParsed.length === 0 && s.uploadErrors.length === 0) {
+      previewHtml = '<div class="ea-empty">Choose a file above to see a preview here before importing.</div>';
+    } else {
+      if (s.uploadParsed.length > 0) {
+        previewHtml += s.uploadParsed.map((q, i) => `
+          <div class="ea-qlist-item">
+            <span class="ea-badge">${typeLabel(q.type)}</span>
+            <div style="flex:1;">
+              <p style="margin:0 0 4px; font-size:14px;">${i + 1}. ${escapeHtml(q.question)}</p>
+              <p style="margin:0; font-size:12px; color:#8A867A;">Answer: ${escapeHtml(correctAnswerDisplay(q))}</p>
+            </div>
+          </div>`).join("");
+      }
+      if (s.uploadErrors.length > 0) {
+        previewHtml += `<div style="margin-top:12px;"><p class="ea-label">Skipped rows/blocks (${s.uploadErrors.length})</p>` +
+          s.uploadErrors.map((e) => `<p style="font-size:12px; color:#B23A2E; margin:4px 0;">${escapeHtml(e)}</p>`).join("") +
+          `</div>`;
+      }
+    }
+
+    return `
+      <p class="ea-eyebrow">Answer key &middot; Bulk import</p>
+      <h1 class="ea-title">Upload questions</h1>
+      <p class="ea-subtitle">Import questions from an Excel spreadsheet or a PDF. Review the preview before adding them to the live question bank.</p>
+
+      <div class="ea-card">
+        <p class="ea-label">Excel format</p>
+        <p style="font-size:13px; color:#5B5A52; margin:0 0 10px;">
+          Columns: <strong>Type</strong> (mcq / truefalse / text), <strong>Question</strong>, <strong>OptionA&ndash;OptionF</strong> (for mcq), <strong>Answer</strong> (a letter A&ndash;F, the option text, True/False, or accepted text answers separated by semicolons).
+        </p>
+        <button class="ea-btn ea-btn--ghost" onclick="downloadExcelTemplate()">Download Excel template</button>
+      </div>
+
+      <div class="ea-card">
+        <p class="ea-label">PDF format</p>
+        <p style="font-size:13px; color:#5B5A52; margin:0 0 10px; white-space:pre-line;">Each question starts with a number, options are lettered, and the answer is on its own line, for example:
+
+1. What is the capital of France?
+A) London
+B) Paris
+C) Berlin
+D) Madrid
+Answer: B
+
+2. The sun rises in the east.
+Answer: True
+
+3. Name the largest planet in the solar system.
+Answer: Jupiter; Jupiter Planet</p>
+      </div>
+
+      <div class="ea-card">
+        <p class="ea-label">Choose a file (.xlsx, .xls, or .pdf)</p>
+        <input type="file" accept=".xlsx,.xls,.pdf" onchange="App.handleFileSelected(this)" style="margin-bottom:4px;" />
+        ${s.uploadFileName ? `<p style="font-size:12px; color:#8A867A; margin:6px 0 0;">${escapeHtml(s.uploadFileName)}</p>` : ""}
+      </div>
+
+      <div class="ea-card">
+        <p class="ea-label">Preview ${s.uploadParsed.length > 0 ? `(${s.uploadParsed.length} ready to import)` : ""}</p>
+        ${previewHtml}
+      </div>
+
+      <div class="ea-row">
+        <button class="ea-btn ea-btn--primary" ${s.uploadParsed.length === 0 || s.uploadBusy ? "disabled" : ""} onclick="App.importParsedQuestions()">Import ${s.uploadParsed.length || ""} question${s.uploadParsed.length === 1 ? "" : "s"}</button>
+        <button class="ea-btn ea-btn--ghost" onclick="App.setScreen('admin')">Back to question bank</button>
+      </div>`;
+  },
+
+  renderTest() {
+    const s = this.state;
+    const questions = s.questions;
+    const i = s.testIndex;
+    const q = questions[i];
+    if (!q) return '<div class="ea-empty">No questions available.</div>';
+    const isLast = i === questions.length - 1;
+    const answer = s.testAnswers[q.id];
+    const answered = answer !== undefined && answer !== "";
+
+    let answerHtml = "";
+    if (q.type === "mcq") {
+      answerHtml = `<div class="ea-bubble-row">${q.options.map((opt, oi) => `
+        <div class="ea-bubble-option ${answer === oi ? "ea-bubble-option--selected" : ""}" onclick="App.setAnswer('${q.id}', ${oi})">
+          <div class="ea-bubble ${answer === oi ? "ea-bubble--filled" : ""}">${String.fromCharCode(65 + oi)}</div>
+          <span>${escapeHtml(opt)}</span>
+        </div>`).join("")}</div>`;
+    } else if (q.type === "truefalse") {
+      answerHtml = `<div class="ea-bubble-row">
+        <div class="ea-bubble-option ${answer === true ? "ea-bubble-option--selected" : ""}" onclick="App.setAnswer('${q.id}', true)">
+          <div class="ea-bubble ${answer === true ? "ea-bubble--filled" : ""}">T</div><span>True</span>
+        </div>
+        <div class="ea-bubble-option ${answer === false ? "ea-bubble-option--selected" : ""}" onclick="App.setAnswer('${q.id}', false)">
+          <div class="ea-bubble ${answer === false ? "ea-bubble--filled" : ""}">F</div><span>False</span>
+        </div></div>`;
+    } else {
+      answerHtml = `<input class="ea-input" style="margin-top:18px;" value="${escapeHtml(answer || "")}" oninput="App.state.testAnswers['${q.id}']=this.value; document.getElementById('answered-status').textContent = this.value.trim() ? 'Answered' : 'Not answered yet'" placeholder="Type your answer" />`;
+    }
+
+    return `
+      <div class="ea-row" style="justify-content:space-between; margin-bottom:4px;">
+        <p class="ea-eyebrow" style="margin:0;">Question ${i + 1} of ${questions.length}</p>
+        <button class="ea-btn ea-btn--ghost" style="padding:4px 10px" onclick="App.setScreen('home')">Exit</button>
+      </div>
+      <div class="ea-progress-track"><div class="ea-progress-fill" style="width:${((i + 1) / questions.length) * 100}%"></div></div>
+      <div class="ea-card">
+        <span class="ea-badge">${typeLabel(q.type)}</span>
+        <h2 style="font-size:19px; margin:12px 0 0;">${escapeHtml(q.question)}</h2>
+        ${answerHtml}
+      </div>
+      <div class="ea-row">
+        <button class="ea-btn ea-btn--ghost" ${i === 0 ? "disabled" : ""} onclick="App.goToQuestion(${i - 1})">Previous</button>
+        ${!isLast
+          ? `<button class="ea-btn ea-btn--primary" onclick="App.goToQuestion(${i + 1})">Next</button>`
+          : `<button class="ea-btn ea-btn--primary" onclick="App.submitTest()">Submit test</button>`}
+        <span id="answered-status" style="font-size:12px; color:#8A867A; font-family:'IBM Plex Mono', monospace;">${answered ? "Answered" : "Not answered yet"}</span>
+      </div>`;
+  },
+
+  renderResults() {
+    const r = this.state.activeResult;
+    if (!r) return '<div class="ea-empty">No result to show.</div>';
+    const detail = r.detail || [];
+    return `
+      <p class="ea-eyebrow">Graded &middot; Marked in red pen</p>
+      <h1 class="ea-title">Results</h1>
+      <div class="ea-score-circle"><span>${r.score}/${r.max_score}</span><span>SCORE</span></div>
+      <div class="ea-card">
+        ${detail.map((d, i) => `
+          <div class="ea-review-item">
+            <span class="ea-mark ${d.correct ? "ea-mark--correct" : "ea-mark--wrong"}">${d.correct ? "&#10003;" : "&#10007;"}</span>
+            <div>
+              <p style="margin:0 0 4px; font-size:14px;">${i + 1}. ${escapeHtml(d.question_text)}</p>
+              <p style="margin:0; font-size:12px; color:#5B5A52;">Your answer: ${escapeHtml(String(d.user_answer_display))}</p>
+              ${!d.correct ? `<p style="margin:2px 0 0; font-size:12px; color:#B23A2E;">Correct answer: ${escapeHtml(String(d.correct_answer_display))}</p>` : ""}
+            </div>
+          </div>`).join("")}
+      </div>
+      <div class="ea-row">
+        <button class="ea-btn ea-btn--primary" onclick="App.startTest()">Retake test</button>
+        <button class="ea-btn ea-btn--ghost" onclick="App.setScreen('home')">Back home</button>
+      </div>`;
+  }
+};
+
+App.init();
+</script>
+</body>
+</html>
