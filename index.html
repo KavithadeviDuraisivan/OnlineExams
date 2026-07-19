@@ -44,7 +44,7 @@ body {
 .ea-input, .ea-textarea { width: 100%; font-family: 'IBM Plex Serif', serif; font-size: 15px; padding: 9px 11px; border: 1px solid #C9BFA0; border-radius: 3px; background: #FFFDF6; color: #232420; }
 .ea-input:focus, .ea-textarea:focus { outline: none; border-color: #8A6F1F; box-shadow: 0 0 0 3px rgba(232,185,35,0.25); }
 .ea-textarea { resize: vertical; min-height: 60px; }
-.ea-segment { display: flex; gap: 8px; margin-bottom: 16px; }
+.ea-segment { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
 .ea-segment button { font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 8px 14px; border-radius: 3px; border: 1px solid #C9BFA0; background: transparent; color: #5B5A52; cursor: pointer; }
 .ea-segment button.active { background: #232420; border-color: #232420; color: #FAF6EC; }
 .ea-qlist-item { display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; border-bottom: 1px solid #E4DAC0; }
@@ -67,36 +67,53 @@ body {
 .ea-mark { font-size: 18px; font-weight: 700; min-width: 20px; }
 .ea-mark--correct { color: #3F6B4A; }
 .ea-mark--wrong { color: #B23A2E; }
-.ea-history-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #E4DAC0; font-size: 13px; }
+.ea-history-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #E4DAC0; font-size: 13px; gap: 10px; }
 .ea-history-row:last-child { border-bottom: none; }
+.ea-history-meta { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #8A867A; }
 .ea-loading { text-align: center; padding: 60px 20px; color: #8A867A; font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
 .ea-error { font-size: 12px; color: #B23A2E; margin-bottom: 12px; font-family: 'IBM Plex Mono', monospace; }
+/* --- Wizard (Grade / Subject / Chapter picker) --- */
+.ea-breadcrumb { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #8A867A; margin-bottom: 18px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.ea-crumb { cursor: pointer; padding: 3px 9px; border-radius: 20px; }
+.ea-crumb:hover { background: #E4DAC0; }
+.ea-crumb.active { color: #232420; font-weight: 600; background: #FBF4DD; }
+.ea-crumb-sep { color: #C9BFA0; }
+.ea-chip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 12px; margin-bottom: 8px; }
+.ea-chip { border: 1px solid #D8CBA3; background: #FFFDF6; border-radius: 3px; padding: 18px 16px; text-align: left; cursor: pointer; font-family: 'IBM Plex Serif', serif; font-size: 15px; font-weight: 600; color: #232420; }
+.ea-chip:hover { border-color: #8A6F1F; background: #FBF4DD; }
+.ea-chip .ea-chip-sub { display: block; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 400; color: #8A867A; margin-top: 4px; }
+.ea-toc-item { display: flex; align-items: center; justify-content: space-between; padding: 14px 8px; border-bottom: 1px dashed #D8CBA3; cursor: pointer; border-radius: 3px; }
+.ea-toc-item:hover { background: #FBF4DD; }
+.ea-toc-item:last-child { border-bottom: none; }
+.ea-toc-left { display: flex; align-items: baseline; gap: 12px; }
+.ea-toc-num { font-family: 'IBM Plex Mono', monospace; color: #8A867A; font-size: 13px; min-width: 20px; }
+.ea-toc-count { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #8A867A; white-space: nowrap; }
 </style>
 </head>
 <body>
 <div id="app"><div class="ea-loading">Loading answer sheet…</div></div>
-
 <script>
 /*
-  ===== SETUP =====
-  1. Create a free project at https://supabase.com
-  2. In the SQL editor, run the contents of schema.sql (included alongside this file)
-  3. In Authentication -> Providers, enable "Anonymous sign-ins"
-  4. In Authentication -> Users, add one user for yourself (the admin) with an email + password
-  5. In Project settings -> API, copy your Project URL and anon public key into the two lines below
+===== SETUP =====
+1. Create a free project at https://supabase.com
+2. In the SQL editor, run the contents of schema.sql (included alongside this file)
+   NOTE: if you already have a database from before, also run the migration
+   snippet at the bottom of schema.sql to add the grade/subject/chapter columns.
+3. In Authentication -> Providers, enable "Anonymous sign-ins"
+4. In Authentication -> Users, add one user for yourself (the admin) with an email + password
+5. In Project settings -> API, copy your Project URL and anon public key into the two lines below
 */
 const SUPABASE_URL = "https://wcslnvkeelrequkwvewl.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Indjc2xudmtlZWxyZXF1a3d2ZXdsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQzMzg0OTEsImV4cCI6MjA5OTkxNDQ5MX0.A1Aht8KOLqZ5rx9qXUUpchCL8Ecjsymh9-9z_by27OE";
-
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
 function downloadExcelTemplate() {
   const data = [
-    ["Type", "Question", "OptionA", "OptionB", "OptionC", "OptionD", "Answer"],
-    ["mcq", "What is the capital of France?", "London", "Paris", "Berlin", "Madrid", "B"],
-    ["truefalse", "The sun rises in the east.", "", "", "", "", "True"],
-    ["text", "Name the largest planet in the solar system.", "", "", "", "", "Jupiter; Jupiter Planet"]
+    ["Grade", "Subject", "Chapter", "Type", "Question", "OptionA", "OptionB", "OptionC", "OptionD", "Answer"],
+    ["Grade 7", "Maths", "Chapter 1: Large Numbers Around Us", "mcq", "What is the capital of France?", "London", "Paris", "Berlin", "Madrid", "B"],
+    ["Grade 7", "Science", "Chapter 1: The Ever-Evolving World of Science", "truefalse", "The sun rises in the east.", "", "", "", "", "True"],
+    ["Grade 9", "Maths", "Polynomials & Factorization", "text", "Name the largest planet in the solar system.", "", "", "", "", "Jupiter; Jupiter Planet"]
   ];
   const ws = XLSX.utils.aoa_to_sheet(data);
   const wb = XLSX.utils.book_new();
@@ -111,19 +128,22 @@ function rowToQuestion(row) {
     }
     return "";
   };
+  const grade = get(["grade"]);
+  const subject = get(["subject"]);
+  const chapter = get(["chapter"]);
   const type = (get(["type"]) || "mcq").toLowerCase();
   const question = get(["question"]);
   if (!question) return { error: "Missing question text", raw: row };
 
   if (type.startsWith("true") || type === "tf") {
     const ans = get(["answer"]).toLowerCase();
-    return { question: { type: "truefalse", question, correct_bool: ans === "true" } };
+    return { question: { type: "truefalse", question, correct_bool: ans === "true", grade, subject, chapter } };
   }
   if (type.startsWith("text") || type.startsWith("short")) {
     const ansRaw = get(["answer"]);
     const accepted = ansRaw.split(/;|\|/).map((s) => s.trim()).filter(Boolean);
     if (accepted.length === 0) return { error: "Missing answer for text question", raw: row };
-    return { question: { type: "text", question, accepted_answers: accepted } };
+    return { question: { type: "text", question, accepted_answers: accepted, grade, subject, chapter } };
   }
   const optionKeys = ["optiona", "optionb", "optionc", "optiond", "optione", "optionf"];
   const options = optionKeys.map((k) => get([k])).filter((v) => v);
@@ -134,7 +154,7 @@ function rowToQuestion(row) {
     correct_index = options.findIndex((o) => normalize(o) === normalize(ansRaw));
   }
   if (correct_index === -1) return { error: "Could not match the Answer to an option or a letter (A-F)", raw: row };
-  return { question: { type: "mcq", question, options, correct_index } };
+  return { question: { type: "mcq", question, options, correct_index, grade, subject, chapter } };
 }
 
 async function parseExcelFile(file) {
@@ -172,16 +192,30 @@ async function extractPdfText(arrayBuffer) {
 }
 
 function parseQuestionBlocks(text) {
+  // Supports optional "Grade: ...", "Subject: ...", "Chapter: ..." header lines
+  // anywhere in the file. Whatever was last seen applies to every question
+  // block that follows, until a new header line changes it. This lets one
+  // PDF cover a single chapter, or multiple chapters separated by headers.
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length);
   const blocks = [];
   let current = null;
+  let meta = { grade: "", subject: "", chapter: "" };
+
   for (const line of lines) {
+    const gradeMatch = line.match(/^grade\s*[:\-]\s*(.+)$/i);
+    const subjectMatch = line.match(/^subject\s*[:\-]\s*(.+)$/i);
+    const chapterMatch = line.match(/^chapter\s*[:\-]\s*(.+)$/i);
     const startMatch = line.match(/^(?:q\s*)?\d+[\.\):]\s*(.*)$/i);
     const ansMatch = line.match(/^answer\s*[:\-]\s*(.+)$/i);
     const optMatch = line.match(/^([A-F])[\.\)]\s*(.+)$/i);
+
+    if (gradeMatch) { meta.grade = gradeMatch[1].trim(); continue; }
+    if (subjectMatch) { meta.subject = subjectMatch[1].trim(); continue; }
+    if (chapterMatch) { meta.chapter = chapterMatch[1].trim(); continue; }
+
     if (startMatch) {
       if (current) blocks.push(current);
-      current = { questionLine: startMatch[1] || "", optionLines: [], answerLine: "" };
+      current = { questionLine: startMatch[1] || "", optionLines: [], answerLine: "", meta: { ...meta } };
     } else if (current && ansMatch) {
       current.answerLine = ansMatch[1];
     } else if (current && optMatch) {
@@ -198,19 +232,20 @@ function blockToQuestion(b) {
   const question = (b.questionLine || "").trim();
   if (!question) return { error: "Found an answer/options block with no question text" };
   const ans = (b.answerLine || "").trim();
+  const meta = b.meta || { grade: "", subject: "", chapter: "" };
   if (b.optionLines.length >= 2) {
     const options = b.optionLines.map((o) => o.text.trim());
     let correct_index = b.optionLines.findIndex((o) => o.letter.toLowerCase() === ans.toLowerCase().charAt(0));
     if (correct_index === -1) correct_index = options.findIndex((o) => normalize(o) === normalize(ans));
     if (correct_index === -1) return { error: `Could not match answer "${ans}" to an option for: "${question}"` };
-    return { question: { type: "mcq", question, options, correct_index } };
+    return { question: { type: "mcq", question, options, correct_index, ...meta } };
   }
   if (/^true$/i.test(ans) || /^false$/i.test(ans)) {
-    return { question: { type: "truefalse", question, correct_bool: /^true$/i.test(ans) } };
+    return { question: { type: "truefalse", question, correct_bool: /^true$/i.test(ans), ...meta } };
   }
   if (!ans) return { error: `No "Answer:" line found for: "${question}"` };
   const accepted = ans.split(/;|\|/).map((s) => s.trim()).filter(Boolean);
-  return { question: { type: "text", question, accepted_answers: accepted } };
+  return { question: { type: "text", question, accepted_answers: accepted, ...meta } };
 }
 
 async function parsePdfFile(file) {
@@ -225,9 +260,9 @@ async function parsePdfFile(file) {
 }
 
 function uid() { return Math.random().toString(36).slice(2, 10); }
-function blankMcq() { return { type: "mcq", question: "", options: ["", "", "", ""], correct_index: 0 }; }
-function blankTf() { return { type: "truefalse", question: "", correct_bool: true }; }
-function blankText() { return { type: "text", question: "", accepted_answers: [""] }; }
+function blankMcq() { return { type: "mcq", question: "", options: ["", "", "", ""], correct_index: 0, grade: "", subject: "", chapter: "" }; }
+function blankTf() { return { type: "truefalse", question: "", correct_bool: true, grade: "", subject: "", chapter: "" }; }
+function blankText() { return { type: "text", question: "", accepted_answers: [""], grade: "", subject: "", chapter: "" }; }
 function normalize(s) { return (s || "").trim().toLowerCase(); }
 
 function gradeQuestion(q, userAnswer) {
@@ -239,19 +274,45 @@ function gradeQuestion(q, userAnswer) {
   }
   return false;
 }
+
 function correctAnswerDisplay(q) {
   if (q.type === "mcq") return (q.options || [])[q.correct_index] || "(no option set)";
   if (q.type === "truefalse") return q.correct_bool ? "True" : "False";
   if (q.type === "text") return (q.accepted_answers || []).filter(Boolean).join(" / ") || "(none set)";
   return "";
 }
+
 function typeLabel(t) {
   if (t === "mcq") return "Multiple choice";
   if (t === "truefalse") return "True / false";
   return "Short text";
 }
+
 function escapeHtml(s) {
   return (s || "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+// Groups the flat question list into Grade -> Subject -> Chapter -> [questions]
+// Anything missing a value falls back to "Unsorted" / "General" / "Untitled chapter"
+// so older questions saved before this feature still show up somewhere.
+function groupQuestions(questions) {
+  const tree = {};
+  questions.forEach((q) => {
+    const g = q.grade && q.grade.trim() ? q.grade.trim() : "Unsorted";
+    const s = q.subject && q.subject.trim() ? q.subject.trim() : "General";
+    const c = q.chapter && q.chapter.trim() ? q.chapter.trim() : "Untitled chapter";
+    tree[g] = tree[g] || {};
+    tree[g][s] = tree[g][s] || {};
+    tree[g][s][c] = tree[g][s][c] || [];
+    tree[g][s][c].push(q);
+  });
+  return tree;
+}
+
+function distinctValues(questions, key) {
+  const set = new Set();
+  questions.forEach((q) => { if (q[key] && q[key].trim()) set.add(q[key].trim()); });
+  return Array.from(set).sort();
 }
 
 const App = {
@@ -268,6 +329,8 @@ const App = {
     editingId: null,
     testIndex: 0,
     testAnswers: {},
+    testQuestions: [],
+    wizard: { grade: null, subject: null, chapter: null },
     uploadParsed: [],
     uploadErrors: [],
     uploadFileName: "",
@@ -325,13 +388,14 @@ const App = {
     this.state.editingId = null;
     this.render();
   },
+
   startEditQuestion(q) {
     this.state.draft = JSON.parse(JSON.stringify(q));
     this.state.editingId = q.id;
     this.render();
   },
-  cancelDraft() { this.state.draft = null; this.state.editingId = null; this.render(); },
 
+  cancelDraft() { this.state.draft = null; this.state.editingId = null; this.render(); },
   addOption() { if (this.state.draft.options.length < 6) { this.state.draft.options.push(""); this.render(); } },
   removeOption(i) {
     const d = this.state.draft;
@@ -372,13 +436,38 @@ const App = {
     this.render();
   },
 
-  startTest() { this.state.testIndex = 0; this.state.testAnswers = {}; this.setScreen("test"); },
+  // ----- Wizard navigation -----
+  wizardSelectGrade(g) { this.state.wizard = { grade: g, subject: null, chapter: null }; this.render(); },
+  wizardSelectSubject(s) { this.state.wizard.subject = s; this.state.wizard.chapter = null; this.render(); },
+  wizardGoTo(step) {
+    if (step === "grade") this.state.wizard = { grade: null, subject: null, chapter: null };
+    if (step === "subject") this.state.wizard.subject = null, this.state.wizard.chapter = null;
+    if (step === "chapter") this.state.wizard.chapter = null;
+    this.render();
+  },
+
+  startTest(chapterQuestions, wizardMeta) {
+    this.state.testQuestions = chapterQuestions;
+    if (wizardMeta) this.state.wizard = wizardMeta;
+    this.state.testIndex = 0;
+    this.state.testAnswers = {};
+    this.setScreen("test");
+  },
+
+  retakeTest() {
+    // reuses the same filtered question set from the last attempt
+    this.state.testIndex = 0;
+    this.state.testAnswers = {};
+    this.setScreen("test");
+  },
+
   setAnswer(qid, val) { this.state.testAnswers[qid] = val; this.render(); },
   goToQuestion(i) { this.state.testIndex = i; this.render(); },
 
   async submitTest() {
-    const questions = this.state.questions;
+    const questions = this.state.testQuestions;
     const answers = this.state.testAnswers;
+    const w = this.state.wizard;
     const detail = questions.map((q) => {
       const userAnswer = answers[q.id];
       const correct = userAnswer !== undefined ? gradeQuestion(q, userAnswer) : false;
@@ -391,7 +480,10 @@ const App = {
       return { question_id: q.id, question_text: q.question, type: q.type, user_answer_display: userAnswerDisplay, correct, correct_answer_display: correctAnswerDisplay(q) };
     });
     const score = detail.filter((d) => d.correct).length;
-    const result = { score, max_score: questions.length, detail };
+    const result = {
+      score, max_score: questions.length, detail,
+      grade: w.grade || null, subject: w.subject || null, chapter: w.chapter || null
+    };
     const { data, error } = await sb.from("results").insert(result).select().single();
     if (error) { this.state.error = "Could not save your result: " + error.message; }
     this.state.activeResult = data || { ...result, id: uid(), created_at: new Date().toISOString() };
@@ -449,41 +541,118 @@ const App = {
     const s = this.state;
     const app = document.getElementById("app");
     if (s.loading) { app.innerHTML = '<div class="ea-loading">Loading answer sheet…</div>'; return; }
-
     let html = "";
     if (s.error) html += `<p class="ea-error">${escapeHtml(s.error)}</p>`;
-
     if (s.screen === "home") html += this.renderHome();
     else if (s.screen === "admin") html += this.renderAdmin();
     else if (s.screen === "upload") html += this.renderUpload();
     else if (s.screen === "test") html += this.renderTest();
     else if (s.screen === "results") html += this.renderResults();
-
     app.innerHTML = html;
+  },
+
+  renderBreadcrumb() {
+    const w = this.state.wizard;
+    const parts = [{ label: "Grade", value: w.grade, step: "grade" }];
+    if (w.grade) parts.push({ label: "Subject", value: w.subject, step: "subject" });
+    if (w.subject) parts.push({ label: "Chapter", value: w.chapter, step: "chapter" });
+    return `<div class="ea-breadcrumb">${parts.map((p, i) => `
+      ${i > 0 ? '<span class="ea-crumb-sep">&rsaquo;</span>' : ''}
+      <span class="ea-crumb ${p.value ? "active" : ""}" onclick="App.wizardGoTo('${p.step}')">${escapeHtml(p.value || p.label)}</span>
+    `).join("")}</div>`;
   },
 
   renderHome() {
     const s = this.state;
     const count = s.questions.length;
+
     let historyHtml = "";
     if (s.history.length === 0) {
-      historyHtml = '<div class="ea-empty">No attempts yet. Take the test to see your results here.</div>';
+      historyHtml = '<div class="ea-empty">No attempts yet. Take a test to see your results here.</div>';
     } else {
       historyHtml = s.history.map((r) => `
         <div class="ea-history-row">
-          <span>${new Date(r.created_at).toLocaleString()}</span>
+          <span>
+            ${new Date(r.created_at).toLocaleString()}<br/>
+            <span class="ea-history-meta">${[r.grade, r.subject, r.chapter].filter(Boolean).join(" &middot; ") || "Uncategorized"}</span>
+          </span>
           <span class="ea-row" style="gap:12px; margin:0;">
             <strong>${r.score}/${r.max_score}</strong>
             <button class="ea-btn ea-btn--ghost" style="padding:4px 10px" onclick='App.viewResult(${escapeHtml(JSON.stringify(r)).replace(/'/g, "&#39;")})'>View</button>
           </span>
         </div>`).join("");
     }
+
+    if (count === 0) {
+      return `
+        <p class="ea-eyebrow">Form 7-B &middot; Answer sheet</p>
+        <h1 class="ea-title">Field exam</h1>
+        <p class="ea-subtitle">No questions loaded yet. Add some from the answer key editor first.</p>
+        <div class="ea-row" style="margin-bottom:28px;">
+          <button class="ea-btn ea-btn--ghost" onclick="App.setScreen('admin')">Manage questions</button>
+        </div>
+        <div class="ea-card">
+          <p class="ea-label">Your past attempts</p>
+          ${historyHtml}
+        </div>`;
+    }
+
+    const w = s.wizard;
+    const tree = groupQuestions(s.questions);
+
+    let wizardHtml = "";
+    if (!w.grade) {
+      // Step 1: Grade
+      const grades = Object.keys(tree).sort();
+      wizardHtml = `
+        <p class="ea-label">Step 1 &middot; Choose your grade</p>
+        <div class="ea-chip-grid">
+          ${grades.map((g) => {
+            const qCount = Object.values(tree[g]).reduce((acc, subj) => acc + Object.values(subj).reduce((a2, ch) => a2 + ch.length, 0), 0);
+            return `<button class="ea-chip" onclick="App.wizardSelectGrade('${escapeHtml(g).replace(/'/g, "&#39;")}')">${escapeHtml(g)}<span class="ea-chip-sub">${qCount} question${qCount === 1 ? "" : "s"}</span></button>`;
+          }).join("")}
+        </div>`;
+    } else if (!w.subject) {
+      // Step 2: Subject
+      const subjects = Object.keys(tree[w.grade] || {}).sort();
+      wizardHtml = `
+        <p class="ea-label">Step 2 &middot; Choose a subject</p>
+        <div class="ea-chip-grid">
+          ${subjects.map((sub) => {
+            const qCount = Object.values(tree[w.grade][sub]).reduce((a, ch) => a + ch.length, 0);
+            return `<button class="ea-chip" onclick="App.wizardSelectSubject('${escapeHtml(sub).replace(/'/g, "&#39;")}')">${escapeHtml(sub)}<span class="ea-chip-sub">${qCount} question${qCount === 1 ? "" : "s"}</span></button>`;
+          }).join("")}
+        </div>`;
+    } else {
+      // Step 3: Chapter
+      const chapters = Object.keys((tree[w.grade] || {})[w.subject] || {}).sort();
+      wizardHtml = `
+        <p class="ea-label">Step 3 &middot; Choose a chapter</p>
+        ${chapters.map((ch, i) => {
+          const qs = tree[w.grade][w.subject][ch];
+          const payload = JSON.stringify(qs).replace(/'/g, "&#39;");
+          const meta = JSON.stringify({ grade: w.grade, subject: w.subject, chapter: ch }).replace(/'/g, "&#39;");
+          return `
+            <div class="ea-toc-item" onclick='App.startTest(${payload}, ${meta})'>
+              <div class="ea-toc-left">
+                <span class="ea-toc-num">${String(i + 1).padStart(2, "0")}</span>
+                <span>${escapeHtml(ch)}</span>
+              </div>
+              <span class="ea-toc-count">${qs.length} Qs &rarr;</span>
+            </div>`;
+        }).join("")}
+      `;
+    }
+
     return `
       <p class="ea-eyebrow">Form 7-B &middot; Answer sheet</p>
       <h1 class="ea-title">Field exam</h1>
-      <p class="ea-subtitle">${count > 0 ? `${count} question${count === 1 ? "" : "s"} loaded and ready.` : "No questions loaded yet. Add some from the answer key editor first."}</p>
+      <p class="ea-subtitle">Pick a grade, subject, and chapter to begin your test.</p>
+      ${this.renderBreadcrumb()}
+      <div class="ea-card">
+        ${wizardHtml}
+      </div>
       <div class="ea-row" style="margin-bottom:28px;">
-        <button class="ea-btn ea-btn--primary" ${count === 0 ? "disabled" : ""} onclick="App.startTest()">Begin test</button>
         <button class="ea-btn ea-btn--ghost" onclick="App.setScreen('admin')">Manage questions</button>
       </div>
       <div class="ea-card">
@@ -523,6 +692,7 @@ const App = {
           <span class="ea-badge">${typeLabel(q.type)}</span>
           <div style="flex:1;">
             <p style="margin:0 0 4px; font-size:14px;">${i + 1}. ${escapeHtml(q.question)}</p>
+            <p style="margin:0 0 2px; font-size:12px; color:#8A867A;">${[q.grade, q.subject, q.chapter].filter(Boolean).join(" &middot; ") || "Uncategorized"}</p>
             <p style="margin:0; font-size:12px; color:#8A867A;">Answer: ${escapeHtml(correctAnswerDisplay(q))}</p>
           </div>
           <div class="ea-row" style="margin:0;">
@@ -532,18 +702,27 @@ const App = {
         </div>`).join("");
     }
 
+    const grades = distinctValues(s.questions, "grade");
+    const subjects = distinctValues(s.questions, "subject");
+    const chapters = distinctValues(s.questions, "chapter");
+    const datalists = `
+      <datalist id="grade-suggestions">${grades.map((g) => `<option value="${escapeHtml(g)}">`).join("")}</datalist>
+      <datalist id="subject-suggestions">${subjects.map((sub) => `<option value="${escapeHtml(sub)}">`).join("")}</datalist>
+      <datalist id="chapter-suggestions">${chapters.map((c) => `<option value="${escapeHtml(c)}">`).join("")}</datalist>`;
+
     return `
       <p class="ea-eyebrow">Answer key &middot; Edit mode</p>
       <h1 class="ea-title">Manage questions</h1>
-      <p class="ea-subtitle">Questions saved here are shared with anyone using this test &mdash; they form the live question bank.</p>
+      <p class="ea-subtitle">Questions saved here are shared with anyone using this test &mdash; they form the live question bank. Tag each with a grade, subject, and chapter so it appears in the right place on the home screen.</p>
+      ${datalists}
       ${formHtml}
       ${!s.draft ? `
-        <div class="ea-row" style="margin-bottom:20px;">
-          <button class="ea-btn ea-btn--primary" onclick="App.startNewQuestion('mcq')">Add question</button>
-          <button class="ea-btn ea-btn--ghost" onclick="App.setScreen('upload')">Upload from file</button>
-          <button class="ea-btn ea-btn--ghost" onclick="App.signOutAdmin()">Sign out</button>
-          <button class="ea-btn ea-btn--ghost" onclick="App.setScreen('home')">Back home</button>
-        </div>` : ""}
+      <div class="ea-row" style="margin-bottom:20px;">
+        <button class="ea-btn ea-btn--primary" onclick="App.startNewQuestion('mcq')">Add question</button>
+        <button class="ea-btn ea-btn--ghost" onclick="App.setScreen('upload')">Upload from file</button>
+        <button class="ea-btn ea-btn--ghost" onclick="App.signOutAdmin()">Sign out</button>
+        <button class="ea-btn ea-btn--ghost" onclick="App.setScreen('home')">Back home</button>
+      </div>` : ""}
       <div class="ea-card">
         <p class="ea-label">Question bank (${s.questions.length})</p>
         ${listHtml}
@@ -589,6 +768,18 @@ const App = {
           <button class="${d.type === "truefalse" ? "active" : ""}" onclick="App.startNewQuestion('truefalse')">True / false</button>
           <button class="${d.type === "text" ? "active" : ""}" onclick="App.startNewQuestion('text')">Short text</button>
         </div>
+        <div class="ea-row" style="gap:14px; margin-bottom:4px;">
+          <div style="flex:1; min-width:140px;">
+            <p class="ea-label">Grade</p>
+            <input class="ea-input" list="grade-suggestions" value="${escapeHtml(d.grade || "")}" oninput="App.state.draft.grade=this.value" placeholder="e.g. Grade 7" />
+          </div>
+          <div style="flex:1; min-width:140px;">
+            <p class="ea-label">Subject</p>
+            <input class="ea-input" list="subject-suggestions" value="${escapeHtml(d.subject || "")}" oninput="App.state.draft.subject=this.value" placeholder="e.g. Maths" />
+          </div>
+        </div>
+        <p class="ea-label">Chapter</p>
+        <input class="ea-input" style="margin-bottom:16px;" list="chapter-suggestions" value="${escapeHtml(d.chapter || "")}" oninput="App.state.draft.chapter=this.value" placeholder="e.g. Chapter 1: Large Numbers Around Us" />
         <p class="ea-label">Question text</p>
         <textarea class="ea-textarea" style="margin-bottom:16px;" oninput="App.state.draft.question=this.value" placeholder="Type the question here">${escapeHtml(d.question)}</textarea>
         <div style="margin-bottom:16px;">${typeFields}</div>
@@ -602,7 +793,6 @@ const App = {
   renderUpload() {
     const s = this.state;
     if (!s.isAdmin) { this.setScreen("admin"); return ""; }
-
     let previewHtml = "";
     if (s.uploadBusy) {
       previewHtml = '<div class="ea-empty">Reading file&hellip;</div>';
@@ -615,6 +805,7 @@ const App = {
             <span class="ea-badge">${typeLabel(q.type)}</span>
             <div style="flex:1;">
               <p style="margin:0 0 4px; font-size:14px;">${i + 1}. ${escapeHtml(q.question)}</p>
+              <p style="margin:0 0 2px; font-size:12px; color:#8A867A;">${[q.grade, q.subject, q.chapter].filter(Boolean).join(" &middot; ") || "Uncategorized"}</p>
               <p style="margin:0; font-size:12px; color:#8A867A;">Answer: ${escapeHtml(correctAnswerDisplay(q))}</p>
             </div>
           </div>`).join("");
@@ -630,18 +821,20 @@ const App = {
       <p class="ea-eyebrow">Answer key &middot; Bulk import</p>
       <h1 class="ea-title">Upload questions</h1>
       <p class="ea-subtitle">Import questions from an Excel spreadsheet or a PDF. Review the preview before adding them to the live question bank.</p>
-
       <div class="ea-card">
         <p class="ea-label">Excel format</p>
         <p style="font-size:13px; color:#5B5A52; margin:0 0 10px;">
-          Columns: <strong>Type</strong> (mcq / truefalse / text), <strong>Question</strong>, <strong>OptionA&ndash;OptionF</strong> (for mcq), <strong>Answer</strong> (a letter A&ndash;F, the option text, True/False, or accepted text answers separated by semicolons).
+          Columns: <strong>Grade</strong>, <strong>Subject</strong>, <strong>Chapter</strong>, <strong>Type</strong> (mcq / truefalse / text), <strong>Question</strong>, <strong>OptionA&ndash;OptionF</strong> (for mcq), <strong>Answer</strong> (a letter A&ndash;F, the option text, True/False, or accepted text answers separated by semicolons).
         </p>
         <button class="ea-btn ea-btn--ghost" onclick="downloadExcelTemplate()">Download Excel template</button>
       </div>
-
       <div class="ea-card">
         <p class="ea-label">PDF format</p>
-        <p style="font-size:13px; color:#5B5A52; margin:0 0 10px; white-space:pre-line;">Each question starts with a number, options are lettered, and the answer is on its own line, for example:
+        <p style="font-size:13px; color:#5B5A52; margin:0 0 10px; white-space:pre-line;">Add optional "Grade:", "Subject:", and "Chapter:" lines before a block of questions &mdash; they apply to every question below them until changed again. Each question starts with a number, options are lettered, and the answer is on its own line, for example:
+
+Grade: 7
+Subject: Maths
+Chapter: Chapter 1: Large Numbers Around Us
 
 1. What is the capital of France?
 A) London
@@ -656,18 +849,15 @@ Answer: True
 3. Name the largest planet in the solar system.
 Answer: Jupiter; Jupiter Planet</p>
       </div>
-
       <div class="ea-card">
         <p class="ea-label">Choose a file (.xlsx, .xls, or .pdf)</p>
         <input type="file" accept=".xlsx,.xls,.pdf" onchange="App.handleFileSelected(this)" style="margin-bottom:4px;" />
         ${s.uploadFileName ? `<p style="font-size:12px; color:#8A867A; margin:6px 0 0;">${escapeHtml(s.uploadFileName)}</p>` : ""}
       </div>
-
       <div class="ea-card">
         <p class="ea-label">Preview ${s.uploadParsed.length > 0 ? `(${s.uploadParsed.length} ready to import)` : ""}</p>
         ${previewHtml}
       </div>
-
       <div class="ea-row">
         <button class="ea-btn ea-btn--primary" ${s.uploadParsed.length === 0 || s.uploadBusy ? "disabled" : ""} onclick="App.importParsedQuestions()">Import ${s.uploadParsed.length || ""} question${s.uploadParsed.length === 1 ? "" : "s"}</button>
         <button class="ea-btn ea-btn--ghost" onclick="App.setScreen('admin')">Back to question bank</button>
@@ -676,7 +866,7 @@ Answer: Jupiter; Jupiter Planet</p>
 
   renderTest() {
     const s = this.state;
-    const questions = s.questions;
+    const questions = s.testQuestions;
     const i = s.testIndex;
     const q = questions[i];
     if (!q) return '<div class="ea-empty">No questions available.</div>';
@@ -703,9 +893,10 @@ Answer: Jupiter; Jupiter Planet</p>
       answerHtml = `<input class="ea-input" style="margin-top:18px;" value="${escapeHtml(answer || "")}" oninput="App.state.testAnswers['${q.id}']=this.value; document.getElementById('answered-status').textContent = this.value.trim() ? 'Answered' : 'Not answered yet'" placeholder="Type your answer" />`;
     }
 
+    const w = s.wizard;
     return `
       <div class="ea-row" style="justify-content:space-between; margin-bottom:4px;">
-        <p class="ea-eyebrow" style="margin:0;">Question ${i + 1} of ${questions.length}</p>
+        <p class="ea-eyebrow" style="margin:0;">${[w.grade, w.subject, w.chapter].filter(Boolean).join(" &middot; ")} &mdash; Question ${i + 1} of ${questions.length}</p>
         <button class="ea-btn ea-btn--ghost" style="padding:4px 10px" onclick="App.setScreen('home')">Exit</button>
       </div>
       <div class="ea-progress-track"><div class="ea-progress-fill" style="width:${((i + 1) / questions.length) * 100}%"></div></div>
@@ -730,6 +921,7 @@ Answer: Jupiter; Jupiter Planet</p>
     return `
       <p class="ea-eyebrow">Graded &middot; Marked in red pen</p>
       <h1 class="ea-title">Results</h1>
+      <p class="ea-subtitle">${[r.grade, r.subject, r.chapter].filter(Boolean).join(" &middot; ") || ""}</p>
       <div class="ea-score-circle"><span>${r.score}/${r.max_score}</span><span>SCORE</span></div>
       <div class="ea-card">
         ${detail.map((d, i) => `
@@ -743,7 +935,7 @@ Answer: Jupiter; Jupiter Planet</p>
           </div>`).join("")}
       </div>
       <div class="ea-row">
-        <button class="ea-btn ea-btn--primary" onclick="App.startTest()">Retake test</button>
+        <button class="ea-btn ea-btn--primary" onclick="App.retakeTest()">Retake this chapter</button>
         <button class="ea-btn ea-btn--ghost" onclick="App.setScreen('home')">Back home</button>
       </div>`;
   }
